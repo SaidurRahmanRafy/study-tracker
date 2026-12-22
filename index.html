@@ -1,6 +1,6 @@
 <!doctype html><html lang="bn"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>পড়ার হিসাব</title>
+<title>Study Timer</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#24566b">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -16,54 +16,66 @@ button.on,#go{background:var(--study);border-color:var(--study);color:var(--bg);
 progress{width:100%;height:12px;accent-color:var(--study)}label{display:block;margin:8px 0;color:var(--mute)}label>*{width:100%}
 table{width:100%;border-collapse:collapse}td,th{padding:6px 0;border-bottom:1px solid var(--line);text-align:left}
 summary{padding:10px 0;border-bottom:1px solid var(--line)}
+#chart{display:flex;align-items:flex-end;gap:1px;height:140px;border-bottom:1px solid var(--line)}#chart>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%}#chart i{display:block;background:var(--study)}#chart i+i{background:var(--rest)}#ends{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
 </style></head><body><main>
-<h1>পড়ার হিসাব</h1>
+<div class="row"><h1>Study Timer</h1><select id="lang" style="flex:0"><option value="bn">বাংলা</option><option value="en">English</option></select></div>
 <div class="row" id="modes"><button data-m="25">২৫-৫</button><button data-m="50">৫০-১০</button><button data-m="custom">কাস্টম</button><button data-m="watch">স্টপওয়াচ</button></div>
 <div id="dial"><div id="phase"></div><div id="time"></div></div>
 <div class="row"><button id="go"></button><button id="swap"></button><button id="reset">রিসেট</button></div>
-<h2>আজকের হিসাব</h2><p>পড়া: <b id="st"></b><br>বিরতি: <b id="br"></b></p>
+<h2 data-t="today"></h2><p><span data-t="study"></span>: <b id="st"></b><br><span data-t="brk"></span>: <b id="br"></b></p>
 <progress id="bar" max="100"></progress><div id="goaltext"></div>
-<h2>গত ৭ দিন</h2><table id="hist"></table>
-<h2>গত এক বছর</h2><p id="ytotal"></p><div id="year"></div>
-<h2>ব্যাকআপ</h2><div class="row"><button id="exp">ব্যাকআপ নামাও</button><button id="imp">ব্যাকআপ ফিরিয়ে আনো</button></div><input id="file" type="file" accept=".json" hidden><p id="msg"></p>
-<h2>সেটিংস</h2>
-<label>দৈনিক লক্ষ্য (ঘণ্টা)<input id="goal" type="number" min="0.5" max="24" step="0.5"></label>
-<label>কাস্টম পড়া (মিনিট)<input id="cs" type="number" min="1" max="240"></label>
-<label>কাস্টম বিরতি (মিনিট)<input id="cb" type="number" min="1" max="120"></label>
-<label>ডিজাইন<select id="theme"><option value="auto">ফোনের মতো</option><option value="light">লাইট</option><option value="dark">ডার্ক</option></select></label>
+<h2 data-t="stats"></h2><div class="row" id="ranges"></div><p id="sum"></p><div id="chart"></div><div id="ends"><span></span><span></span></div>
+<h2 data-t="yearh"></h2><div id="year"></div>
+<h2 data-t="backup"></h2><div class="row"><button id="exp" data-t="exp"></button><button id="imp" data-t="imp"></button></div><input id="file" type="file" accept=".json" hidden><p id="msg"></p>
+<h2 data-t="settings"></h2>
+<label><span data-t="goal"></span><input id="goal" type="number" min="0.5" max="24" step="0.5"></label>
+<label><span data-t="cs"></span><input id="cs" type="number" min="1" max="240"></label>
+<label><span data-t="cb"></span><input id="cb" type="number" min="1" max="120"></label>
+<label><span data-t="design"></span><select id="theme"><option value="auto" data-t="auto"></option><option value="light" data-t="light"></option><option value="dark" data-t="dark"></option></select></label>
 </main><script>
 const $=i=>document.getElementById(i),KEY='study-v1';
-let s={mode:'25',phase:'study',run:false,done:0,last:0,goal:4,cs:40,cb:8,theme:'auto',days:{}},audio;
+let s={mode:'25',phase:'study',run:false,done:0,last:0,goal:4,cs:40,cb:8,theme:'auto',lang:'bn',range:7,days:{}},audio;
 try{Object.assign(s,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+const T={bn:{today:'আজকের হিসাব',study:'পড়া',brk:'বিরতি',stats:'পরিসংখ্যান',yearh:'গত এক বছর (মাস অনুযায়ী)',backup:'ব্যাকআপ',exp:'ব্যাকআপ নামাও',imp:'ব্যাকআপ ফিরিয়ে আনো',settings:'সেটিংস',goal:'দৈনিক লক্ষ্য (ঘণ্টা)',cs:'কাস্টম পড়া (মিনিট)',cb:'কাস্টম বিরতি (মিনিট)',design:'ডিজাইন',auto:'ফোনের মতো',light:'লাইট',dark:'ডার্ক',custom:'কাস্টম',watch:'স্টপওয়াচ',ps:'পড়ার সময়',pb:'বিরতি',start:'শুরু করো',stop:'থামাও',tb:'বিরতি নাও',ts:'পড়ায় ফেরো',reset:'রিসেট',h:'ঘণ্টা',m:'মিনিট',total:'মোট',avg:'দৈনিক গড় পড়া',done:'হিসাব ফিরিয়ে আনা হয়েছে',bad:'এই ফাইলটি পড়া যায়নি। .json ব্যাকআপ বেছে নিন।',r:['৭ দিন','১৫ দিন','১ মাস','৩ মাস','৬ মাস','১ বছর']},
+en:{today:'Today',study:'Study',brk:'Break',stats:'Statistics',yearh:'Past year by month',backup:'Backup',exp:'Download backup',imp:'Restore backup',settings:'Settings',goal:'Daily goal (hours)',cs:'Custom study (minutes)',cb:'Custom break (minutes)',design:'Theme',auto:'Same as phone',light:'Light',dark:'Dark',custom:'Custom',watch:'Stopwatch',ps:'Study time',pb:'Break',start:'Start',stop:'Pause',tb:'Take a break',ts:'Back to study',reset:'Reset',h:'h',m:'min',total:'Total',avg:'Daily average study',done:'Backup restored',bad:'Could not read this file. Choose a .json backup.',r:['7 days','15 days','1 month','3 months','6 months','1 year']}};
+const R=[7,15,30,90,180,365],t=k=>T[s.lang][k],loc=()=>s.lang=='bn'?'bn-BD':'en-GB',num=n=>n.toLocaleString(loc());
 const day=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const len=()=>{if(s.mode=='watch')return 0;const p={25:[25,5],50:[50,10],custom:[s.cs,s.cb]}[s.mode];return p[s.phase=='study'?0:1]*60000};
 const clock=ms=>{const t=Math.floor(ms/1000),h=Math.floor(t/3600);return(h?h+':':'')+String(Math.floor(t/60)%60).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
-const human=ms=>{const m=Math.floor(ms/60000);return Math.floor(m/60)+' ঘণ্টা '+m%60+' মিনিট'};
+const human=ms=>{const m=Math.floor(ms/60000);return num(Math.floor(m/60))+' '+t('h')+' '+num(m%60)+' '+t('m')};
 function beep(){navigator.vibrate&&navigator.vibrate([400,200,400,200,400]);if(!audio)return;for(let i=0;i<3;i++){const o=audio.createOscillator();o.connect(audio.destination);o.frequency.value=880;o.start(audio.currentTime+i*.5);o.stop(audio.currentTime+i*.5+.3)}}
 function count(){if(!s.run)return;const L=len(),now=Date.now();let d=Math.max(0,now-s.last);if(L)d=Math.min(d,L-s.done);
 const k=day(s.last);(s.days[k]=s.days[k]||{study:0,break:0})[s.phase]+=d;s.done+=d;s.last=now;
 if(L&&s.done>=L){s.run=false;s.done=0;s.phase=s.phase=='study'?'break':'study';beep()}save()}
-function draw(){const L=len(),t=s.days[day(Date.now())]||{study:0,break:0};
+function draw(){const L=len(),td=s.days[day(Date.now())]||{study:0,break:0};
 $('time').textContent=clock(L?Math.ceil((L-s.done)/1000)*1000:s.done);
-$('phase').textContent=s.phase=='study'?'পড়ার সময়':'বিরতি';
+$('phase').textContent=t(s.phase=='study'?'ps':'pb');
 $('dial').className=s.phase;$('dial').style.setProperty('--p',(L?s.done/L*100:0)+'%');
-$('go').textContent=s.run?'থামাও':'শুরু করো';$('swap').textContent=s.phase=='study'?'বিরতি নাও':'পড়ায় ফেরো';
-$('st').textContent=human(t.study);$('br').textContent=human(t.break);
-const pc=Math.min(100,t.study/(s.goal*36000));$('bar').value=pc;$('goaltext').textContent='লক্ষ্য '+s.goal+' ঘণ্টার '+Math.floor(pc)+'% হয়েছে';
-let h='<tr><th>তারিখ</th><th>পড়া</th><th>বিরতি</th></tr>';for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);const v=s.days[day(d)]||{study:0,break:0};h+=`<tr><td>${d.toLocaleDateString('bn-BD',{day:'numeric',month:'short'})}</td><td>${human(v.study)}</td><td>${human(v.break)}</td></tr>`}$('hist').innerHTML=h;
+$('go').textContent=t(s.run?'stop':'start');$('swap').textContent=t(s.phase=='study'?'tb':'ts');$('reset').textContent=t('reset');document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));['25','50','custom','watch'].forEach((k,i)=>$('modes').children[i].textContent=i<2?num(+k)+'-'+num(i?10:5):t(k));
+$('st').textContent=human(td.study);$('br').textContent=human(td.break);
+const pc=Math.min(100,(s.days[day(Date.now())]||{study:0}).study/(s.goal*36000));$('bar').value=pc;$('goaltext').textContent=s.lang=='bn'?'লক্ষ্য '+num(s.goal)+' ঘণ্টার '+num(Math.floor(pc))+'% হয়েছে':Math.floor(pc)+'% of '+s.goal+' h goal';
+stats();
 document.querySelectorAll('[data-m]').forEach(b=>b.className=b.dataset.m==s.mode?'on':'');year()}
 let shown='';
+function stats(){const n=s.range,size=n<=30?1:n<=180?7:30,bars=[];let S=0,B=0;
+for(let i=0;i<n;i++){const d=new Date();d.setDate(d.getDate()-i);const v=s.days[day(d)]||{study:0,break:0},j=Math.floor(i/size);bars[j]=bars[j]||[0,0,d];bars[j][0]+=v.study;bars[j][1]+=v.break;bars[j][2]=d;S+=v.study;B+=v.break}
+bars.reverse();const max=Math.max(1,...bars.map(x=>x[0]+x[1])),f=d=>d.toLocaleDateString(loc(),{day:'numeric',month:'short'});
+$('ranges').innerHTML=R.map((r,i)=>`<button data-r="${r}" class="${r==n?'on':''}">${t('r')[i]}</button>`).join('');
+$('sum').innerHTML=`${t('total')} ${t('study')}: <b>${human(S)}</b><br>${t('total')} ${t('brk')}: <b>${human(B)}</b><br>${t('avg')}: <b>${human(S/n)}</b>`;
+$('chart').innerHTML=bars.map(x=>`<div title="${f(x[2])}: ${human(x[0])}"><i style="height:${x[1]/max*100}%;background:var(--rest)"></i><i style="height:${x[0]/max*100}%;background:var(--study)"></i></div>`).join('');
+$('ends').children[0].textContent=f(bars[0][2]);$('ends').children[1].textContent=f(new Date())}
+$('ranges').onclick=e=>{const r=+e.target.dataset.r;if(r){s.range=r;save();draw()}};
 function year(){const c=new Date();c.setFullYear(c.getFullYear()-1);const from=day(c),m={};let S=0,B=0;
 for(const k of Object.keys(s.days).sort().reverse()){if(k<=from)continue;const v=s.days[k];if(v.study+v.break<60000)continue;const x=m[k.slice(0,7)]=m[k.slice(0,7)]||{s:0,b:0,rows:''};x.s+=v.study;x.b+=v.break;S+=v.study;B+=v.break;
-x.rows+=`<tr><td>${new Date(k+'T12:00').toLocaleDateString('bn-BD',{day:'numeric',month:'short'})}</td><td>${human(v.study)}</td><td>${human(v.break)}</td></tr>`}
-$('ytotal').textContent='মোট পড়া '+human(S)+', বিরতি '+human(B);
+x.rows+=`<tr><td>${new Date(k+'T12:00').toLocaleDateString(loc(),{day:'numeric',month:'short'})}</td><td>${human(v.study)}</td><td>${human(v.break)}</td></tr>`}
+
 const open=[...document.querySelectorAll('#year details[open]')].map(d=>d.id);
-const out=Object.keys(m).map(k=>`<details id="m${k}"><summary>${new Date(k+'-15T12:00').toLocaleDateString('bn-BD',{month:'long',year:'numeric'})}: পড়া ${human(m[k].s)}</summary><table>${m[k].rows}</table></details>`).join('');
+const out=Object.keys(m).map(k=>`<details id="m${k}"><summary>${new Date(k+'-15T12:00').toLocaleDateString(loc(),{month:'long',year:'numeric'})}: ${t('study')} ${human(m[k].s)}</summary><table>${m[k].rows}</table></details>`).join('');
 if(out!=shown){$('year').innerHTML=shown=out;open.forEach(i=>$(i)&&($(i).open=true))}}
 $('exp').onclick=()=>{count();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s.days)],{type:'application/json'}));a.download='porar-hisab-'+day(Date.now())+'.json';a.click()};
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());for(const k in d){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const o=s.days[k]||{study:0,break:0};s.days[k]={study:Math.max(o.study,+d[k].study||0),break:Math.max(o.break,+d[k].break||0)}}save();draw();$('msg').textContent='হিসাব ফিরিয়ে আনা হয়েছে'}catch(x){$('msg').textContent='এই ফাইলটি পড়া যায়নি। ব্যাকআপের .json ফাইল বেছে নিন।'}e.target.value=''};
+$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());for(const k in d){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const o=s.days[k]||{study:0,break:0};s.days[k]={study:Math.max(o.study,+d[k].study||0),break:Math.max(o.break,+d[k].break||0)}}save();draw();$('msg').textContent=t('done')}catch(x){$('msg').textContent=t('bad')}e.target.value=''};
 const dark=matchMedia('(prefers-color-scheme: dark)');
 const theme=()=>document.documentElement.dataset.theme=s.theme=='auto'?(dark.matches?'dark':'light'):s.theme;dark.onchange=theme;
 const change=f=>{count();f();save();draw()};
@@ -72,6 +84,7 @@ $('swap').onclick=()=>change(()=>{s.phase=s.phase=='study'?'break':'study';s.don
 $('reset').onclick=()=>change(()=>{s.run=false;s.done=0;s.phase='study'});
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>change(()=>{s.mode=b.dataset.m;s.run=false;s.done=0;s.phase='study'}));
 for(const id of['goal','cs','cb']){$(id).value=s[id];$(id).onchange=e=>{const v=+e.target.value;if(v>0)change(()=>s[id]=v);e.target.value=s[id]}}
+$('lang').value=s.lang;$('lang').onchange=e=>{s.lang=e.target.value;document.documentElement.lang=s.lang;shown='';save();draw()};
 $('theme').value=s.theme;$('theme').onchange=e=>change(()=>{s.theme=e.target.value;theme()});
 theme();count();draw();setInterval(()=>{count();draw()},500);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
