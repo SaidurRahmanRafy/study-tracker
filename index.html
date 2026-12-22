@@ -17,6 +17,7 @@ progress{width:100%;height:12px;accent-color:var(--study)}label{display:block;ma
 table{width:100%;border-collapse:collapse}td,th{padding:6px 0;border-bottom:1px solid var(--line);text-align:left}
 summary{padding:10px 0;border-bottom:1px solid var(--line)}
 #chart{display:flex;align-items:flex-end;gap:1px;height:140px;border-bottom:1px solid var(--line)}#chart>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%}#chart i{display:block;background:var(--study)}#chart i+i{background:var(--rest)}#ends{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+[hidden]{display:none!important}main{padding-bottom:90px}#nav{position:fixed;bottom:0;left:0;right:0;padding:8px;background:var(--bg)}#rem{color:var(--rest)}.task{display:flex;gap:10px;align-items:center;padding:6px 0}.task span{flex:1}.done{text-decoration:line-through;color:var(--mute)}
 </style></head><body><main>
 <div class="row"><h1>Study Timer</h1><select id="lang" style="flex:0"><option value="bn">বাংলা</option><option value="en">English</option></select></div>
 <div class="row" id="modes"><button data-m="25">২৫-৫</button><button data-m="50">৫০-১০</button><button data-m="custom">কাস্টম</button><button data-m="watch">স্টপওয়াচ</button></div>
@@ -24,7 +25,7 @@ summary{padding:10px 0;border-bottom:1px solid var(--line)}
 <div class="row"><button id="go"></button><button id="swap"></button><button id="reset">রিসেট</button></div>
 <h2 data-t="today"></h2><p><span data-t="study"></span>: <b id="st"></b><br><span data-t="brk"></span>: <b id="br"></b></p>
 <progress id="bar" max="100"></progress><div id="goaltext"></div>
-<h2 data-t="stats"></h2><div class="row" id="ranges"></div><p id="sum"></p><div id="chart"></div><div id="ends"><span></span><span></span></div>
+<h2 data-t="stats"></h2><div class="row" id="ranges"></div><p id="sum"></p><div id="cmax"></div><div id="chart"></div><div id="ends"><span></span><span></span></div>
 <h2 data-t="yearh"></h2><div id="year"></div>
 <h2 data-t="backup"></h2><div class="row"><button id="exp" data-t="exp"></button><button id="imp" data-t="imp"></button></div><input id="file" type="file" accept=".json" hidden><p id="msg"></p>
 <h2 data-t="settings"></h2>
@@ -46,7 +47,7 @@ const clock=ms=>{const t=Math.floor(ms/1000),h=Math.floor(t/3600);return(h?h+':'
 const human=ms=>{const m=Math.floor(ms/60000);return num(Math.floor(m/60))+' '+t('h')+' '+num(m%60)+' '+t('m')};
 function beep(){navigator.vibrate&&navigator.vibrate([400,200,400,200,400]);if(!audio)return;for(let i=0;i<3;i++){const o=audio.createOscillator();o.connect(audio.destination);o.frequency.value=880;o.start(audio.currentTime+i*.5);o.stop(audio.currentTime+i*.5+.3)}}
 function count(){if(!s.run)return;const L=len(),now=Date.now();let d=Math.max(0,now-s.last);if(L)d=Math.min(d,L-s.done);
-const k=day(s.last);(s.days[k]=s.days[k]||{study:0,break:0})[s.phase]+=d;s.done+=d;s.last=now;
+const k=day(s.last);(s.days[k]=s.days[k]||{study:0,break:0})[s.phase]+=d;if(s.phase=='study'&&s.sub){const q=s.days[k].sub=s.days[k].sub||{};q[s.sub]=(q[s.sub]||0)+d}s.done+=d;s.last=now;
 if(L&&s.done>=L){s.run=false;s.done=0;s.phase=s.phase=='study'?'break':'study';beep()}save()}
 function draw(){const L=len(),td=s.days[day(Date.now())]||{study:0,break:0};
 $('time').textContent=clock(L?Math.ceil((L-s.done)/1000)*1000:s.done);
@@ -64,7 +65,7 @@ bars.reverse();const max=Math.max(1,...bars.map(x=>x[0]+x[1])),f=d=>d.toLocaleDa
 $('ranges').innerHTML=R.map((r,i)=>`<button data-r="${r}" class="${r==n?'on':''}">${t('r')[i]}</button>`).join('');
 $('sum').innerHTML=`${t('total')} ${t('study')}: <b>${human(S)}</b><br>${t('total')} ${t('brk')}: <b>${human(B)}</b><br>${t('avg')}: <b>${human(S/n)}</b>`;
 $('chart').innerHTML=bars.map(x=>`<div title="${f(x[2])}: ${human(x[0])}"><i style="height:${x[1]/max*100}%;background:var(--rest)"></i><i style="height:${x[0]/max*100}%;background:var(--study)"></i></div>`).join('');
-$('ends').children[0].textContent=f(bars[0][2]);$('ends').children[1].textContent=f(new Date())}
+$('cmax').textContent='↕ '+human(max);$('ends').children[0].textContent=f(bars[0][2]);$('ends').children[1].textContent=f(new Date())}
 $('ranges').onclick=e=>{const r=+e.target.dataset.r;if(r){s.range=r;save();draw()}};
 function year(){const c=new Date();c.setFullYear(c.getFullYear()-1);const from=day(c),m={};let S=0,B=0;
 for(const k of Object.keys(s.days).sort().reverse()){if(k<=from)continue;const v=s.days[k];if(v.study+v.break<60000)continue;const x=m[k.slice(0,7)]=m[k.slice(0,7)]||{s:0,b:0,rows:''};x.s+=v.study;x.b+=v.break;S+=v.study;B+=v.break;
@@ -75,7 +76,7 @@ const out=Object.keys(m).map(k=>`<details id="m${k}"><summary>${new Date(k+'-15T
 if(out!=shown){$('year').innerHTML=shown=out;open.forEach(i=>$(i)&&($(i).open=true))}}
 $('exp').onclick=()=>{count();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s.days)],{type:'application/json'}));a.download='porar-hisab-'+day(Date.now())+'.json';a.click()};
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());for(const k in d){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const o=s.days[k]||{study:0,break:0};s.days[k]={study:Math.max(o.study,+d[k].study||0),break:Math.max(o.break,+d[k].break||0)}}save();draw();$('msg').textContent=t('done')}catch(x){$('msg').textContent=t('bad')}e.target.value=''};
+$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());for(const k in d){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const o=s.days[k]||{study:0,break:0};s.days[k]={study:Math.max(o.study,+d[k].study||0),break:Math.max(o.break,+d[k].break||0),sub:{...d[k].sub,...o.sub}}}save();draw();$('msg').textContent=t('done')}catch(x){$('msg').textContent=t('bad')}e.target.value=''};
 const dark=matchMedia('(prefers-color-scheme: dark)');
 const theme=()=>document.documentElement.dataset.theme=s.theme=='auto'?(dark.matches?'dark':'light'):s.theme;dark.onchange=theme;
 const change=f=>{count();f();save();draw()};
@@ -88,4 +89,50 @@ $('lang').value=s.lang;$('lang').onchange=e=>{s.lang=e.target.value;document.doc
 $('theme').value=s.theme;$('theme').onchange=e=>change(()=>{s.theme=e.target.value;theme()});
 theme();count();draw();setInterval(()=>{count();draw()},500);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script></body></html>
+</script><script>
+Object.assign(T.bn,{tt:'টাইমার',subj:'বিষয়',none:'বিষয় ছাড়া',add:'যোগ করো',del:'বিষয় মুছুন',tasks:'আজকের কাজ',exam:'পরীক্ষার তারিখ',left:'দিন বাকি',streak:'টানা লক্ষ্য পূরণ',dn:'দিন',edit:'আজকের পড়ার সময় ঠিক করুন (মিনিট)',minus:'বিয়োগ করো',color:'রং',sound:'অ্যালার্মের শব্দ',test:'শুনে দেখুন',rem:'৭ দিনে ব্যাকআপ নেওয়া হয়নি। সেটিংস থেকে ব্যাকআপ নামান।',max:'সবচেয়ে উঁচু দাগ',bysub:'বিষয় অনুযায়ী',colors:['নীল','সবুজ','বেগুনি','গোলাপি'],sounds:['বিপ','ঘণ্টা','নরম','শুধু কাঁপুনি']});
+Object.assign(T.en,{tt:'Timer',subj:'Subject',none:'No subject',add:'Add',del:'Delete subject',tasks:"Today's tasks",exam:'Exam date',left:'days left',streak:'Goal streak',dn:'days',edit:"Correct today's study time (minutes)",minus:'Subtract',color:'Color',sound:'Alarm sound',test:'Test',rem:'No backup in 7 days. Download one from Settings.',max:'Tallest bar',bysub:'By subject',colors:['Blue','Green','Purple','Pink'],sounds:['Beep','Bell','Soft','Vibrate only']});
+s.subjects=s.subjects||['বাংলা','English','গণিত'];s.tasks=s.tasks||[];s.sub=s.sub||'';s.color=s.color||0;s.sound=s.sound||0;s.since=s.since||Date.now();
+const el=(h)=>{const d=document.createElement('div');d.innerHTML=h;return d},esc=x=>x.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),M=document.querySelector('main'),kids=[...M.children];
+const pages=[0,1,2].map(()=>el(''));let p=0;
+for(const c of kids.slice(1)){if(c.matches('h2[data-t=stats]'))p=1;if(c.matches('h2[data-t=backup]'))p=2;pages[p].append(c)}
+M.append(el('<p id="rem" data-t="rem"></p>'),...pages);
+pages[0].prepend(el('<label><span data-t="subj"></span><select id="sub"></select></label>'));
+pages[0].append(el('<p id="streak"></p><h2 data-t="tasks"></h2><div class="row"><input id="task"><button id="tadd" data-t="add" style="flex:0 0 auto"></button></div><div id="list"></div><label><span data-t="exam"></span><input id="exam" type="date"></label><p id="cd"></p>'));
+pages[1].prepend(el('<h2 data-t="bysub"></h2><div id="bysub"></div>'));
+$('chart').after(el('<p id="pick"></p>'));
+pages[2].append(el('<label><span data-t="subj"></span><input id="ns"></label><div class="row"><button id="sadd" data-t="add"></button><button id="sdel" data-t="del"></button></div><label><span data-t="edit"></span><input id="mins" type="number" min="1"></label><div class="row"><button id="plus" data-t="add"></button><button id="minus" data-t="minus"></button></div><label><span data-t="color"></span><select id="color"></select></label><label><span data-t="sound"></span><select id="sound"></select></label><button id="test" data-t="test"></button>'));
+document.body.append(el('<nav class="row" id="nav"><button data-t="tt"></button><button data-t="stats"></button><button data-t="settings"></button></nav>'));
+const tab=n=>{pages.forEach((x,i)=>x.hidden=i!=n);[...$('nav').children].forEach((b,i)=>b.className=i==n?'on':'');scrollTo(0,0)};
+[...$('nav').children].forEach((b,i)=>b.onclick=()=>tab(i));
+const cache={},put=(id,h)=>{if(cache[id]!==h)$(id).innerHTML=cache[id]=h};
+let lock;async function wake(){try{if(s.run&&!document.hidden){if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}else if(lock){await lock.release();lock=null}}catch(e){}}
+const base=draw;draw=function(){base();
+const P=[['#24566b','#6fbdd6'],['#2f6b3f','#7fd195'],['#5b3f8c','#bda2ee'],['#9c2f62','#f29ac0']],r=document.documentElement;r.style.setProperty('--study',P[s.color][r.dataset.theme=='dark'?1:0]);
+put('sub',`<option value="">${t('none')}</option>`+s.subjects.map(x=>`<option>${esc(x)}</option>`).join(''));$('sub').value=s.sub;
+for(const[id,k]of[['color','colors'],['sound','sounds']]){put(id,t(k).map((x,i)=>`<option value="${i}">${x}</option>`).join(''));$(id).value=s[id]}
+put('list',s.tasks.map((x,i)=>`<div class="task"><input type="checkbox" data-c="${i}" ${x.d?'checked':''}><span class="${x.d?'done':''}">${esc(x.t)}</span><button data-x="${i}">✕</button></div>`).join(''));
+const d=new Date(),ok=()=>(s.days[day(d)]||{}).study>=s.goal*3600000;let n=0;if(!ok())d.setDate(d.getDate()-1);while(ok()){n++;d.setDate(d.getDate()-1)}
+$('streak').textContent=t('streak')+': '+num(n)+' '+t('dn');
+$('exam').value=s.exam||'';const left=s.exam?Math.round((new Date(s.exam+'T00:00')-new Date().setHours(0,0,0,0))/864e5):-1;$('cd').textContent=left>=0?num(left)+' '+t('left'):'';
+const sum={};for(let i=0;i<s.range;i++){const q=new Date();q.setDate(q.getDate()-i);for(const[k,v]of Object.entries((s.days[day(q)]||{}).sub||{}))sum[k]=(sum[k]||0)+v}
+put('bysub',Object.entries(sum).map(([k,v])=>`<p>${esc(k)}: <b>${human(v)}</b></p>`).join('')||'—');
+$('rem').hidden=!(Object.keys(s.days).length&&Date.now()-(s.backed||s.since)>7*864e5);wake()};
+beep=function(){navigator.vibrate&&navigator.vibrate([400,200,400,200,400]);if(!audio||s.sound==3)return;const[type,f,len,gap]=[['square',880,.3,.5],['sine',1320,.9,1],['sine',520,.5,.7]][s.sound];for(let i=0;i<3;i++){const o=audio.createOscillator(),g=audio.createGain(),a=audio.currentTime+i*gap;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.5,a);g.gain.exponentialRampToValueAtTime(.01,a+len);o.connect(g);g.connect(audio.destination);o.start(a);o.stop(a+len)}};
+const up=f=>change(f);
+$('sub').onchange=e=>up(()=>s.sub=e.target.value);
+$('tadd').onclick=()=>{const v=$('task').value.trim();if(v)up(()=>s.tasks.push({t:v,d:false}));$('task').value=''};
+$('list').onclick=e=>{const{c,x}=e.target.dataset;if(c)up(()=>s.tasks[c].d=e.target.checked);if(x)up(()=>s.tasks.splice(x,1))};
+$('exam').onchange=e=>up(()=>s.exam=e.target.value);
+$('sadd').onclick=()=>{const v=$('ns').value.trim();if(v&&!s.subjects.includes(v))up(()=>{s.subjects.push(v);s.sub=v});$('ns').value=''};
+$('sdel').onclick=()=>up(()=>{s.subjects=s.subjects.filter(x=>x!=s.sub);s.sub=''});
+const adj=sign=>{const m=+$('mins').value;if(!(m>0))return;up(()=>{const v=s.days[day(Date.now())]=s.days[day(Date.now())]||{study:0,break:0},d=Math.max(-v.study,sign*m*60000);v.study+=d;if(s.sub){v.sub=v.sub||{};v.sub[s.sub]=Math.max(0,(v.sub[s.sub]||0)+d)}});$('mins').value=''};
+$('plus').onclick=()=>adj(1);$('minus').onclick=()=>adj(-1);
+$('color').onchange=e=>up(()=>s.color=+e.target.value);$('sound').onchange=e=>up(()=>s.sound=+e.target.value);
+$('test').onclick=()=>{audio=audio||new AudioContext();audio.resume();beep()};
+$('chart').onclick=e=>{const b=e.target.closest('[title]');if(b)$('pick').textContent=b.title};
+$('exp').addEventListener('click',()=>up(()=>s.backed=Date.now()));
+document.addEventListener('visibilitychange',wake);
+tab(0);draw();
+</script>
+</body></html>
