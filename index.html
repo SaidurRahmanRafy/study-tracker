@@ -74,9 +74,12 @@ x.rows+=`<tr><td>${new Date(k+'T12:00').toLocaleDateString(loc(),{day:'numeric',
 const open=[...document.querySelectorAll('#year details[open]')].map(d=>d.id);
 const out=Object.keys(m).map(k=>`<details id="m${k}"><summary>${new Date(k+'-15T12:00').toLocaleDateString(loc(),{month:'long',year:'numeric'})}: ${t('study')} ${human(m[k].s)}</summary><table>${m[k].rows}</table></details>`).join('');
 if(out!=shown){$('year').innerHTML=shown=out;open.forEach(i=>$(i)&&($(i).open=true))}}
-$('exp').onclick=()=>{count();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s.days)],{type:'application/json'}));a.download='porar-hisab-'+day(Date.now())+'.json';a.click()};
+const SET=['subjects','tasks','exam','goal','cs','cb','theme','lang','color','sound','mode','range','sub'];
+function applySet(x){const ok={subjects:v=>Array.isArray(v)&&v.every(n=>typeof n=='string'),tasks:v=>Array.isArray(v)&&v.every(n=>n&&typeof n.t=='string'),exam:v=>typeof v=='string',sub:v=>typeof v=='string',goal:v=>v>0,cs:v=>v>0,cb:v=>v>0,theme:v=>['auto','light','dark'].includes(v),lang:v=>v=='bn'||v=='en',color:v=>[0,1,2,3].includes(v),sound:v=>[0,1,2,3].includes(v),mode:v=>['25','50','custom','watch'].includes(v),range:v=>[7,15,30,90,180,365].includes(v)};
+for(const k of SET)if(k in x&&ok[k](x[k]))s[k]=x[k];s.run=false;s.done=0;s.phase='study'}
+$('exp').onclick=()=>{count();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:2,days:s.days,set:Object.fromEntries(SET.map(k=>[k,s[k]]))})],{type:'application/json'}));a.download='porar-hisab-'+day(Date.now())+'.json';a.click()};
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());for(const k in d){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const o=s.days[k]||{study:0,break:0};s.days[k]={study:Math.max(o.study,+d[k].study||0),break:Math.max(o.break,+d[k].break||0),sub:{...d[k].sub,...o.sub}}}save();draw();$('msg').textContent=t('done')}catch(x){$('msg').textContent=t('bad')}e.target.value=''};
+$('file').onchange=async e=>{try{const f=JSON.parse(await e.target.files[0].text()),d=f.v==2?f.days:f;count();for(const k in d){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const o=s.days[k]||{study:0,break:0};s.days[k]={study:Math.max(o.study,+d[k].study||0),break:Math.max(o.break,+d[k].break||0),sub:{...d[k].sub,...o.sub}}}if(f.v==2){applySet(f.set||{});save();location.reload();return}save();draw();$('msg').textContent=t('done')}catch(x){$('msg').textContent=t('bad')}e.target.value=''};
 const dark=matchMedia('(prefers-color-scheme: dark)');
 const theme=()=>document.documentElement.dataset.theme=s.theme=='auto'?(dark.matches?'dark':'light'):s.theme;dark.onchange=theme;
 const change=f=>{count();f();save();draw()};
@@ -90,8 +93,8 @@ $('theme').value=s.theme;$('theme').onchange=e=>change(()=>{s.theme=e.target.val
 theme();count();draw();setInterval(()=>{count();draw()},500);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script><script>
-Object.assign(T.bn,{mysub:'আমার বিষয় (সর্বোচ্চ ৭টি)',tt:'টাইমার',subj:'বিষয়',none:'বিষয় ছাড়া',add:'যোগ করো',del:'বিষয় মুছুন',tasks:'আজকের কাজ',exam:'পরীক্ষার তারিখ',left:'দিন বাকি',streak:'টানা লক্ষ্য পূরণ',dn:'দিন',edit:'আজকের পড়ার সময় ঠিক করুন (মিনিট)',minus:'বিয়োগ করো',color:'রং',sound:'অ্যালার্মের শব্দ',test:'শুনে দেখুন',rem:'৭ দিনে ব্যাকআপ নেওয়া হয়নি। সেটিংস থেকে ব্যাকআপ নামান।',max:'সবচেয়ে উঁচু দাগ',bysub:'বিষয় অনুযায়ী',colors:['নীল','সবুজ','বেগুনি','গোলাপি'],sounds:['বিপ','ঘণ্টা','নরম','শুধু কাঁপুনি']});
-Object.assign(T.en,{mysub:'My subjects (up to 7)',tt:'Timer',subj:'Subject',none:'No subject',add:'Add',del:'Delete subject',tasks:"Today's tasks",exam:'Exam date',left:'days left',streak:'Goal streak',dn:'days',edit:"Correct today's study time (minutes)",minus:'Subtract',color:'Color',sound:'Alarm sound',test:'Test',rem:'No backup in 7 days. Download one from Settings.',max:'Tallest bar',bysub:'By subject',colors:['Blue','Green','Purple','Pink'],sounds:['Beep','Bell','Soft','Vibrate only']});
+Object.assign(T.bn,{mysub:'আমার বিষয় (সর্বোচ্চ ১০টি)',tt:'টাইমার',subj:'বিষয়',none:'বিষয় ছাড়া',add:'যোগ করো',del:'বিষয় মুছুন',tasks:'আজকের কাজ',exam:'পরীক্ষার তারিখ',left:'দিন বাকি',streak:'টানা লক্ষ্য পূরণ',dn:'দিন',edit:'আজকের পড়ার সময় ঠিক করুন (মিনিট)',minus:'বিয়োগ করো',color:'রং',sound:'অ্যালার্মের শব্দ',test:'শুনে দেখুন',rem:'৭ দিনে ব্যাকআপ নেওয়া হয়নি। সেটিংস থেকে ব্যাকআপ নামান।',max:'সবচেয়ে উঁচু দাগ',bysub:'বিষয় অনুযায়ী',colors:['নীল','সবুজ','বেগুনি','গোলাপি'],sounds:['বিপ','ঘণ্টা','নরম','শুধু কাঁপুনি']});
+Object.assign(T.en,{mysub:'My subjects (up to 10)',tt:'Timer',subj:'Subject',none:'No subject',add:'Add',del:'Delete subject',tasks:"Today's tasks",exam:'Exam date',left:'days left',streak:'Goal streak',dn:'days',edit:"Correct today's study time (minutes)",minus:'Subtract',color:'Color',sound:'Alarm sound',test:'Test',rem:'No backup in 7 days. Download one from Settings.',max:'Tallest bar',bysub:'By subject',colors:['Blue','Green','Purple','Pink'],sounds:['Beep','Bell','Soft','Vibrate only']});
 s.subjects=s.subjects||['বাংলা','English','গণিত'];s.tasks=s.tasks||[];s.sub=s.sub||'';s.color=s.color||0;s.sound=s.sound||0;s.since=s.since||Date.now();
 const el=(h)=>{const d=document.createElement('div');d.innerHTML=h;return d},esc=x=>x.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),M=document.querySelector('main'),kids=[...M.children];
 const pages=[0,1,2].map(()=>el(''));let p=0;
@@ -111,7 +114,7 @@ const base=draw;draw=function(){base();
 const P=[['#24566b','#6fbdd6'],['#2f6b3f','#7fd195'],['#5b3f8c','#bda2ee'],['#9c2f62','#f29ac0']],r=document.documentElement;r.style.setProperty('--study',P[s.color][r.dataset.theme=='dark'?1:0]);
 put('sub',`<option value="">${t('none')}</option>`+s.subjects.map(x=>`<option>${esc(x)}</option>`).join(''));$('sub').value=s.sub;
 for(const[id,k]of[['color','colors'],['sound','sounds']]){put(id,t(k).map((x,i)=>`<option value="${i}">${x}</option>`).join(''));$(id).value=s[id]}
-put('subs',Array.from({length:Math.max(7,s.subjects.length)},(_,i)=>`<label>${num(i+1)}<input data-i="${i}" maxlength="30" value="${esc(s.subjects[i]||'')}"></label>`).join(''));
+put('subs',Array.from({length:Math.max(10,s.subjects.length)},(_,i)=>`<label>${num(i+1)}<input data-i="${i}" maxlength="30" value="${esc(s.subjects[i]||'')}"></label>`).join(''));
 put('list',s.tasks.map((x,i)=>`<div class="task"><input type="checkbox" data-c="${i}" ${x.d?'checked':''}><span class="${x.d?'done':''}">${esc(x.t)}</span><button data-x="${i}">✕</button></div>`).join(''));
 const d=new Date(),ok=()=>(s.days[day(d)]||{}).study>=s.goal*3600000;let n=0;if(!ok())d.setDate(d.getDate()-1);while(ok()){n++;d.setDate(d.getDate()-1)}
 $('streak').textContent=t('streak')+': '+num(n)+' '+t('dn');
