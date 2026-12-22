@@ -15,6 +15,7 @@ button.on,#go{background:var(--study);border-color:var(--study);color:var(--bg);
 #dial.break{--c:var(--rest)}#time{font-size:46px;font-weight:600;font-variant-numeric:tabular-nums}
 progress{width:100%;height:12px;accent-color:var(--study)}label{display:block;margin:8px 0;color:var(--mute)}label>*{width:100%}
 table{width:100%;border-collapse:collapse}td,th{padding:6px 0;border-bottom:1px solid var(--line);text-align:left}
+summary{padding:10px 0;border-bottom:1px solid var(--line)}
 </style></head><body><main>
 <h1>পড়ার হিসাব</h1>
 <div class="row" id="modes"><button data-m="25">২৫-৫</button><button data-m="50">৫০-১০</button><button data-m="custom">কাস্টম</button><button data-m="watch">স্টপওয়াচ</button></div>
@@ -23,6 +24,8 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px 0;border-bottom:1px 
 <h2>আজকের হিসাব</h2><p>পড়া: <b id="st"></b><br>বিরতি: <b id="br"></b></p>
 <progress id="bar" max="100"></progress><div id="goaltext"></div>
 <h2>গত ৭ দিন</h2><table id="hist"></table>
+<h2>গত এক বছর</h2><p id="ytotal"></p><div id="year"></div>
+<h2>ব্যাকআপ</h2><div class="row"><button id="exp">ব্যাকআপ নামাও</button><button id="imp">ব্যাকআপ ফিরিয়ে আনো</button></div><input id="file" type="file" accept=".json" hidden><p id="msg"></p>
 <h2>সেটিংস</h2>
 <label>দৈনিক লক্ষ্য (ঘণ্টা)<input id="goal" type="number" min="0.5" max="24" step="0.5"></label>
 <label>কাস্টম পড়া (মিনিট)<input id="cs" type="number" min="1" max="240"></label>
@@ -49,7 +52,18 @@ $('go').textContent=s.run?'থামাও':'শুরু করো';$('swap').t
 $('st').textContent=human(t.study);$('br').textContent=human(t.break);
 const pc=Math.min(100,t.study/(s.goal*36000));$('bar').value=pc;$('goaltext').textContent='লক্ষ্য '+s.goal+' ঘণ্টার '+Math.floor(pc)+'% হয়েছে';
 let h='<tr><th>তারিখ</th><th>পড়া</th><th>বিরতি</th></tr>';for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);const v=s.days[day(d)]||{study:0,break:0};h+=`<tr><td>${d.toLocaleDateString('bn-BD',{day:'numeric',month:'short'})}</td><td>${human(v.study)}</td><td>${human(v.break)}</td></tr>`}$('hist').innerHTML=h;
-document.querySelectorAll('[data-m]').forEach(b=>b.className=b.dataset.m==s.mode?'on':'')}
+document.querySelectorAll('[data-m]').forEach(b=>b.className=b.dataset.m==s.mode?'on':'');year()}
+let shown='';
+function year(){const c=new Date();c.setFullYear(c.getFullYear()-1);const from=day(c),m={};let S=0,B=0;
+for(const k of Object.keys(s.days).sort().reverse()){if(k<=from)continue;const v=s.days[k];if(v.study+v.break<60000)continue;const x=m[k.slice(0,7)]=m[k.slice(0,7)]||{s:0,b:0,rows:''};x.s+=v.study;x.b+=v.break;S+=v.study;B+=v.break;
+x.rows+=`<tr><td>${new Date(k+'T12:00').toLocaleDateString('bn-BD',{day:'numeric',month:'short'})}</td><td>${human(v.study)}</td><td>${human(v.break)}</td></tr>`}
+$('ytotal').textContent='মোট পড়া '+human(S)+', বিরতি '+human(B);
+const open=[...document.querySelectorAll('#year details[open]')].map(d=>d.id);
+const out=Object.keys(m).map(k=>`<details id="m${k}"><summary>${new Date(k+'-15T12:00').toLocaleDateString('bn-BD',{month:'long',year:'numeric'})}: পড়া ${human(m[k].s)}</summary><table>${m[k].rows}</table></details>`).join('');
+if(out!=shown){$('year').innerHTML=shown=out;open.forEach(i=>$(i)&&($(i).open=true))}}
+$('exp').onclick=()=>{count();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s.days)],{type:'application/json'}));a.download='porar-hisab-'+day(Date.now())+'.json';a.click()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());for(const k in d){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const o=s.days[k]||{study:0,break:0};s.days[k]={study:Math.max(o.study,+d[k].study||0),break:Math.max(o.break,+d[k].break||0)}}save();draw();$('msg').textContent='হিসাব ফিরিয়ে আনা হয়েছে'}catch(x){$('msg').textContent='এই ফাইলটি পড়া যায়নি। ব্যাকআপের .json ফাইল বেছে নিন।'}e.target.value=''};
 const dark=matchMedia('(prefers-color-scheme: dark)');
 const theme=()=>document.documentElement.dataset.theme=s.theme=='auto'?(dark.matches?'dark':'light'):s.theme;dark.onchange=theme;
 const change=f=>{count();f();save();draw()};
