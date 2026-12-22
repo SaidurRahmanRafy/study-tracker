@@ -19,7 +19,7 @@ summary{padding:10px 0;border-bottom:1px solid var(--line)}
 #chart{display:flex;align-items:flex-end;gap:1px;height:140px;border-bottom:1px solid var(--line)}#chart>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%}#chart i{display:block;background:var(--study)}#chart i+i{background:var(--rest)}#ends{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
 [hidden]{display:none!important}main{padding-bottom:90px}#nav{position:fixed;bottom:0;left:0;right:0;padding:8px;background:var(--bg)}#rem{color:var(--rest)}.task{display:flex;gap:10px;align-items:center;padding:6px 0}.task span{flex:1}.done{text-decoration:line-through;color:var(--mute)}
 </style></head><body><main>
-<div class="row"><h1>Study Timer</h1><select id="lang" style="flex:0"><option value="bn">বাংলা</option><option value="en">English</option></select></div>
+<div class="row"><h1>Study Timer</h1><select id="lang" style="flex:0 0 120px"><option value="bn">বাংলা</option><option value="en">English</option></select></div>
 <div class="row" id="modes"><button data-m="25">২৫-৫</button><button data-m="50">৫০-১০</button><button data-m="custom">কাস্টম</button><button data-m="watch">স্টপওয়াচ</button></div>
 <div id="dial"><div id="phase"></div><div id="time"></div></div>
 <div class="row"><button id="go"></button><button id="swap"></button><button id="reset">রিসেট</button></div>
@@ -61,7 +61,7 @@ document.querySelectorAll('[data-m]').forEach(b=>b.className=b.dataset.m==s.mode
 let shown='';
 function stats(){const n=s.range,size=n<=30?1:n<=180?7:30,bars=[];let S=0,B=0;
 for(let i=0;i<n;i++){const d=new Date();d.setDate(d.getDate()-i);const v=s.days[day(d)]||{study:0,break:0},j=Math.floor(i/size);bars[j]=bars[j]||[0,0,d];bars[j][0]+=v.study;bars[j][1]+=v.break;bars[j][2]=d;S+=v.study;B+=v.break}
-bars.reverse();const max=Math.max(1,...bars.map(x=>x[0]+x[1])),f=d=>d.toLocaleDateString(loc(),{day:'numeric',month:'short'});
+bars.reverse();const max=Math.max(3600000,...bars.map(x=>x[0]+x[1])),f=d=>d.toLocaleDateString(loc(),{day:'numeric',month:'short'});
 $('ranges').innerHTML=R.map((r,i)=>`<button data-r="${r}" class="${r==n?'on':''}">${t('r')[i]}</button>`).join('');
 $('sum').innerHTML=`${t('total')} ${t('study')}: <b>${human(S)}</b><br>${t('total')} ${t('brk')}: <b>${human(B)}</b><br>${t('avg')}: <b>${human(S/n)}</b>`;
 $('chart').innerHTML=bars.map(x=>`<div title="${f(x[2])}: ${human(x[0])}"><i style="height:${x[1]/max*100}%;background:var(--rest)"></i><i style="height:${x[0]/max*100}%;background:var(--study)"></i></div>`).join('');
