@@ -90,8 +90,8 @@ $('theme').value=s.theme;$('theme').onchange=e=>change(()=>{s.theme=e.target.val
 theme();count();draw();setInterval(()=>{count();draw()},500);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script><script>
-Object.assign(T.bn,{tt:'টাইমার',subj:'বিষয়',none:'বিষয় ছাড়া',add:'যোগ করো',del:'বিষয় মুছুন',tasks:'আজকের কাজ',exam:'পরীক্ষার তারিখ',left:'দিন বাকি',streak:'টানা লক্ষ্য পূরণ',dn:'দিন',edit:'আজকের পড়ার সময় ঠিক করুন (মিনিট)',minus:'বিয়োগ করো',color:'রং',sound:'অ্যালার্মের শব্দ',test:'শুনে দেখুন',rem:'৭ দিনে ব্যাকআপ নেওয়া হয়নি। সেটিংস থেকে ব্যাকআপ নামান।',max:'সবচেয়ে উঁচু দাগ',bysub:'বিষয় অনুযায়ী',colors:['নীল','সবুজ','বেগুনি','গোলাপি'],sounds:['বিপ','ঘণ্টা','নরম','শুধু কাঁপুনি']});
-Object.assign(T.en,{tt:'Timer',subj:'Subject',none:'No subject',add:'Add',del:'Delete subject',tasks:"Today's tasks",exam:'Exam date',left:'days left',streak:'Goal streak',dn:'days',edit:"Correct today's study time (minutes)",minus:'Subtract',color:'Color',sound:'Alarm sound',test:'Test',rem:'No backup in 7 days. Download one from Settings.',max:'Tallest bar',bysub:'By subject',colors:['Blue','Green','Purple','Pink'],sounds:['Beep','Bell','Soft','Vibrate only']});
+Object.assign(T.bn,{mysub:'আমার বিষয় (সর্বোচ্চ ৭টি)',tt:'টাইমার',subj:'বিষয়',none:'বিষয় ছাড়া',add:'যোগ করো',del:'বিষয় মুছুন',tasks:'আজকের কাজ',exam:'পরীক্ষার তারিখ',left:'দিন বাকি',streak:'টানা লক্ষ্য পূরণ',dn:'দিন',edit:'আজকের পড়ার সময় ঠিক করুন (মিনিট)',minus:'বিয়োগ করো',color:'রং',sound:'অ্যালার্মের শব্দ',test:'শুনে দেখুন',rem:'৭ দিনে ব্যাকআপ নেওয়া হয়নি। সেটিংস থেকে ব্যাকআপ নামান।',max:'সবচেয়ে উঁচু দাগ',bysub:'বিষয় অনুযায়ী',colors:['নীল','সবুজ','বেগুনি','গোলাপি'],sounds:['বিপ','ঘণ্টা','নরম','শুধু কাঁপুনি']});
+Object.assign(T.en,{mysub:'My subjects (up to 7)',tt:'Timer',subj:'Subject',none:'No subject',add:'Add',del:'Delete subject',tasks:"Today's tasks",exam:'Exam date',left:'days left',streak:'Goal streak',dn:'days',edit:"Correct today's study time (minutes)",minus:'Subtract',color:'Color',sound:'Alarm sound',test:'Test',rem:'No backup in 7 days. Download one from Settings.',max:'Tallest bar',bysub:'By subject',colors:['Blue','Green','Purple','Pink'],sounds:['Beep','Bell','Soft','Vibrate only']});
 s.subjects=s.subjects||['বাংলা','English','গণিত'];s.tasks=s.tasks||[];s.sub=s.sub||'';s.color=s.color||0;s.sound=s.sound||0;s.since=s.since||Date.now();
 const el=(h)=>{const d=document.createElement('div');d.innerHTML=h;return d},esc=x=>x.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),M=document.querySelector('main'),kids=[...M.children];
 const pages=[0,1,2].map(()=>el(''));let p=0;
@@ -101,7 +101,7 @@ pages[0].prepend(el('<label><span data-t="subj"></span><select id="sub"></select
 pages[0].append(el('<p id="streak"></p><h2 data-t="tasks"></h2><div class="row"><input id="task"><button id="tadd" data-t="add" style="flex:0 0 auto"></button></div><div id="list"></div><label><span data-t="exam"></span><input id="exam" type="date"></label><p id="cd"></p>'));
 pages[1].prepend(el('<h2 data-t="bysub"></h2><div id="bysub"></div>'));
 $('chart').after(el('<p id="pick"></p>'));
-pages[2].append(el('<label><span data-t="subj"></span><input id="ns"></label><div class="row"><button id="sadd" data-t="add"></button><button id="sdel" data-t="del"></button></div><label><span data-t="edit"></span><input id="mins" type="number" min="1"></label><div class="row"><button id="plus" data-t="add"></button><button id="minus" data-t="minus"></button></div><label><span data-t="color"></span><select id="color"></select></label><label><span data-t="sound"></span><select id="sound"></select></label><button id="test" data-t="test"></button>'));
+pages[2].append(el('<h2 data-t="mysub"></h2><div id="subs"></div><label><span data-t="edit"></span><input id="mins" type="number" min="1"></label><div class="row"><button id="plus" data-t="add"></button><button id="minus" data-t="minus"></button></div><label><span data-t="color"></span><select id="color"></select></label><label><span data-t="sound"></span><select id="sound"></select></label><button id="test" data-t="test"></button>'));
 document.body.append(el('<nav class="row" id="nav"><button data-t="tt"></button><button data-t="stats"></button><button data-t="settings"></button></nav>'));
 const tab=n=>{pages.forEach((x,i)=>x.hidden=i!=n);[...$('nav').children].forEach((b,i)=>b.className=i==n?'on':'');scrollTo(0,0)};
 [...$('nav').children].forEach((b,i)=>b.onclick=()=>tab(i));
@@ -111,6 +111,7 @@ const base=draw;draw=function(){base();
 const P=[['#24566b','#6fbdd6'],['#2f6b3f','#7fd195'],['#5b3f8c','#bda2ee'],['#9c2f62','#f29ac0']],r=document.documentElement;r.style.setProperty('--study',P[s.color][r.dataset.theme=='dark'?1:0]);
 put('sub',`<option value="">${t('none')}</option>`+s.subjects.map(x=>`<option>${esc(x)}</option>`).join(''));$('sub').value=s.sub;
 for(const[id,k]of[['color','colors'],['sound','sounds']]){put(id,t(k).map((x,i)=>`<option value="${i}">${x}</option>`).join(''));$(id).value=s[id]}
+put('subs',Array.from({length:Math.max(7,s.subjects.length)},(_,i)=>`<label>${num(i+1)}<input data-i="${i}" maxlength="30" value="${esc(s.subjects[i]||'')}"></label>`).join(''));
 put('list',s.tasks.map((x,i)=>`<div class="task"><input type="checkbox" data-c="${i}" ${x.d?'checked':''}><span class="${x.d?'done':''}">${esc(x.t)}</span><button data-x="${i}">✕</button></div>`).join(''));
 const d=new Date(),ok=()=>(s.days[day(d)]||{}).study>=s.goal*3600000;let n=0;if(!ok())d.setDate(d.getDate()-1);while(ok()){n++;d.setDate(d.getDate()-1)}
 $('streak').textContent=t('streak')+': '+num(n)+' '+t('dn');
@@ -124,8 +125,8 @@ $('sub').onchange=e=>up(()=>s.sub=e.target.value);
 $('tadd').onclick=()=>{const v=$('task').value.trim();if(v)up(()=>s.tasks.push({t:v,d:false}));$('task').value=''};
 $('list').onclick=e=>{const{c,x}=e.target.dataset;if(c)up(()=>s.tasks[c].d=e.target.checked);if(x)up(()=>s.tasks.splice(x,1))};
 $('exam').onchange=e=>up(()=>s.exam=e.target.value);
-$('sadd').onclick=()=>{const v=$('ns').value.trim();if(v&&!s.subjects.includes(v))up(()=>{s.subjects.push(v);s.sub=v});$('ns').value=''};
-$('sdel').onclick=()=>up(()=>{s.subjects=s.subjects.filter(x=>x!=s.sub);s.sub=''});
+$('subs').onchange=e=>{const i=+e.target.dataset.i,old=s.subjects[i],v=e.target.value.trim();if(v&&s.subjects.includes(v)){e.target.value=old||'';return}
+up(()=>{if(!v){s.subjects.splice(i,1);if(s.sub==old)s.sub='';return}if(old){s.subjects[i]=v;for(const d of Object.values(s.days))if(d.sub&&old in d.sub){d.sub[v]=(d.sub[v]||0)+d.sub[old];delete d.sub[old]}if(s.sub==old)s.sub=v}else s.subjects.push(v)})};
 const adj=sign=>{const m=+$('mins').value;if(!(m>0))return;up(()=>{const v=s.days[day(Date.now())]=s.days[day(Date.now())]||{study:0,break:0},d=Math.max(-v.study,sign*m*60000);v.study+=d;if(s.sub){v.sub=v.sub||{};v.sub[s.sub]=Math.max(0,(v.sub[s.sub]||0)+d)}});$('mins').value=''};
 $('plus').onclick=()=>adj(1);$('minus').onclick=()=>adj(-1);
 $('color').onchange=e=>up(()=>s.color=+e.target.value);$('sound').onchange=e=>up(()=>s.sound=+e.target.value);
